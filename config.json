@@ -1,0 +1,30 @@
+{
+  "rules": {
+    "test": {
+      "erer": 23
+    },
+    "wpp": {
+      "NCC": 23
+    },
+    "wsp014": {
+      "Basketball - NCAA": 30,
+      "Football - FCS": 30
+    },
+    "wsp026": {
+      "Basketball - NCAA": 30,
+      "Basketball - NCAA - Added / Extra": 30,
+      "Football - FCS": 3099
+    }
+  },
+  "allowed_players_with_sports": {
+    "wsp014": [
+      "basketball - ncaa",
+      "football - fcs"
+    ],
+    "wsp026": [
+      "football - fcs",
+      "basketball - ncaa",
+      "basketball - ncaa - added / extra"
+    ]
+  }
+}

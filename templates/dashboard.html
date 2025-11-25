@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>BetBot Dashboard</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      margin: 0;
+      font-family: Inter, sans-serif;
+      background: #eef1f6;
+      display: flex;
+      flex-direction: column;
+      height: 100vh;
+    }
+
+    .topbar {
+      background: #ffffff;
+      padding: 22px 45px;
+      font-size: 28px;
+      font-weight: 600;
+      color: #1e293b;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+    }
+
+    .layout {
+      display: flex;
+      gap: 30px;
+      padding: 35px 45px;
+      height: calc(100vh - 90px);
+    }
+
+    .card {
+      background: white;
+      border-radius: 14px;
+      padding: 28px;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.12);
+      overflow-y: auto;
+    }
+
+    /* Left Panel */
+    .left-card {
+      width: 360px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+    }
+
+    /* Buttons */
+    button {
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: 0.2s;
+      font-size: 14px;
+    }
+    button:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 6px 14px rgba(0,0,0,0.18);
+      }
+
+    .btn-start { background: linear-gradient(135deg, #16c172, #0faa5a); color: white; margin-bottom: 10px;}
+    .btn-start:hover { background: linear-gradient(135deg, #13a763, #0d8c4c); }
+
+
+    .btn-stop { background: linear-gradient(135deg, #ff4e4e, #e03232); color: white; }
+    .btn-stop:hover { background: linear-gradient(135deg, #e84343, #c62828); }
+
+    .btn-save { background: #2563eb; color: white; margin-top: 20px; width:100%; }
+    .btn-save:hover { background:#1d4ed8; }
+
+    .btn-add { background:#4f46e5; color:white; }
+    .btn-add:hover { background:#4338ca; }
+
+    .btn-manual { background:#0ea5e9; color:white; }
+    .btn-manual:hover { background:#0284c7; }
+
+    .btn-edit { background:#facc15; color:#000; }
+    .btn-edit:hover { background:#eab308; }
+
+    .btn-delete { background:#ef4444; color:white; }
+    .btn-delete:hover { background:#dc2626; }
+
+    /* Tables */
+    table {
+      width:100%;
+      border-collapse: collapse;
+      margin-top: 18px;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    th, td {
+      padding: 12px 10px;
+      border-bottom: 1px solid #e5e7eb;
+      font-size: 14px;
+    }
+
+    th {
+      background:#f8fafc;
+      font-weight:600;
+      color:#334155;
+      text-align:left;
+    }
+
+    td[contenteditable="true"] {
+      border-radius: 4px;
+    }
+
+    /* Modal */
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      display: none;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .modal-box {
+      background:white;
+      padding:25px;
+      width:350px;
+      border-radius:12px;
+      box-shadow:0 6px 20px rgba(0,0,0,0.15);
+      animation:fadeIn 0.25s ease;
+    }
+
+    @keyframes fadeIn { from { opacity:0; transform:scale(0.96);} to {opacity:1; transform:scale(1);} }
+
+    input {
+      width:100%;
+      padding:10px;
+      border-radius:8px;
+      border:1px solid #cbd5e1;
+      margin-top:6px;
+      font-size:14px;
+    }
+
+  </style>
+</head>
+<body>
+  <div class="topbar">BetBot Dashboard</div>
+
+  <div class="layout">
+
+    <!-- LEFT CARD -->
+    <div class="card left-card" style="max-width: 300px; max-height: 400px;">
+      <h2>Bot Controls</h2>
+
+      <p style="margin:0; font-weight:600;">Bot Status</p>
+      <p id="bot-status" style="color:#ef4444; font-weight:600;">Stopped</p>
+
+      <button class="btn-start" onclick="startBot()">Start</button>
+      <button class="btn-stop" onclick="stopBot()">Stop</button>
+
+      <h2>Save Changings</h2>
+
+      <button class="btn-save" onclick="saveConfig()">Save Config</button>
+    </div>
+
+    <!-- RIGHT CARD -->
+    <div class="card" style="flex:1;">
+      <h2 style="display:flex; justify-content:space-between; align-items:center;">
+        <span>Players Rules</span>
+        <span>
+          <button class="btn-add" onclick="openModal('ruleModal')">Add Rule</button>
+          <button class="btn-manual" onclick="openModal('allowedModal')">Allowed Player</button>
+        </span>
+      </h2>
+
+      <table id="rules-table">
+        <thead>
+          <tr>
+            <th>Player</th>
+            <th>Sport</th>
+            <th>Value</th>
+            <th style="text-align:end;">Actions</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+
+      <br>
+
+      <table id="allowed-table">
+        <thead>
+          <tr>
+            <th>Player</th>
+            <th>Sports</th>
+            <th style="text-align:end;">Actions</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+  </div>
+
+
+  <!-- RULE MODAL -->
+  <div class="modal" id="ruleModal">
+    <div class="modal-box">
+      <h3>Add / Edit Rule</h3>
+
+      <label>Player</label>
+      <input id="rule-player">
+
+      <label>Sport</label>
+      <input id="rule-sport">
+
+      <label>Value</label>
+      <input id="rule-value" type="number">
+
+      <br><br>
+      <button class="btn-add" onclick="confirmAddRule()">Confirm</button>
+      <button class="btn-stop" onclick="closeModal('ruleModal')">Cancel</button>
+    </div>
+  </div>
+
+  <!-- ALLOWED MODAL -->
+  <div class="modal" id="allowedModal">
+    <div class="modal-box">
+      <h3>Add Allowed Player</h3>
+
+      <label>Player</label>
+      <input id="allowed-player">
+
+      <label>Sports (comma separated)</label>
+      <input id="allowed-sports">
+
+      <br><br>
+      <button class="btn-add" onclick="confirmAddAllowed()">Confirm</button>
+      <button class="btn-stop" onclick="closeModal('allowedModal')">Cancel</button>
+    </div>
+  </div>
+
+
+<script>
+    let rules = {{ rules|tojson }};
+    let allowed = {{ allowed|tojson }};
+    let originalRules = JSON.parse(JSON.stringify(rules));
+    let originalAllowed = JSON.parse(JSON.stringify(allowed));
+
+    function renderTables() {
+      const rulesBody = document.querySelector("#rules-table tbody");
+      rulesBody.innerHTML = "";
+      for (let player in rules) {
+        for (let sport in rules[player]) {
+          const val = rules[player][sport];
+          rulesBody.appendChild(createRuleRow(player, sport, val));
+        }
+      }
+
+      const allowedBody = document.querySelector("#allowed-table tbody");
+      allowedBody.innerHTML = "";
+      for (let player in allowed) {
+        const sports = allowed[player].join(", ");
+        allowedBody.appendChild(createAllowedRow(player, sports));
+      }
+    }
+
+    function createRuleRow(player, sport, val) {
+      const row = document.createElement("tr");
+      row.innerHTML = `
+        <td contenteditable="true">${player}</td>
+        <td contenteditable="true">${sport}</td>
+        <td contenteditable="true">${val}</td>
+        <td style="text-align:end;">
+          <button class="btn-manual" onclick="editRuleRow(this)">Edit</button>
+          <button class="btn-stop" onclick="deleteRuleRow(this)">Delete</button>
+        </td>
+      `;
+      attachHighlightListeners(row, 'rules');
+      return row;
+    }
+
+    function createAllowedRow(player, sports) {
+      const row = document.createElement("tr");
+      row.innerHTML = `
+        <td contenteditable="true">${player}</td>
+        <td contenteditable="true">${sports}</td>
+        <td style="text-align:end;">
+          <button class="btn-manual" onclick="editAllowedRow(this)">Edit</button>
+          <button class="btn-stop" onclick="deleteAllowedRow(this)">Delete</button>
+        </td>
+      `;
+      attachHighlightListeners(row, 'allowed');
+      return row;
+    }
+
+    function attachHighlightListeners(row, type) {
+      row.querySelectorAll('td[contenteditable="true"]').forEach(td => {
+        td.addEventListener('input', () => highlightRow(row, type));
+      });
+    }
+
+    function highlightRow(row, type) {
+      let tds = row.children;
+      let isChanged = false;
+      if (type === 'rules') {
+        const player = tds[0].innerText.trim();
+        const sport = tds[1].innerText.trim();
+        const val = parseFloat(tds[2].innerText.trim()) || 0;
+        if (!originalRules[player] || originalRules[player][sport] !== val) isChanged = true;
+      } else {
+        const player = tds[0].innerText.trim();
+        const sports = tds[1].innerText.split(",").map(s => s.trim()).filter(Boolean);
+        const origSports = originalAllowed[player] || [];
+        if (JSON.stringify(sports) !== JSON.stringify(origSports)) isChanged = true;
+      }
+      row.classList.toggle('highlight-edit', isChanged);
+    }
+
+    function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+    function deleteRuleRow(btn) {
+      const row = btn.closest("tr");
+      const player = row.children[0].innerText.trim();
+      const sport = row.children[1].innerText.trim();
+
+      delete rules[player][sport];
+      if (Object.keys(rules[player]).length === 0) {
+        delete rules[player];
+      }
+
+      row.remove();
+    }
+
+    function deleteAllowedRow(btn) {
+      const row = btn.closest("tr");
+      const player = row.children[0].innerText.trim();
+
+      delete allowed[player];
+      row.remove();
+    }
+
+    function editRuleRow(btn) {
+      const row = btn.closest("tr");
+      const oldPlayer = row.children[0].innerText.trim();
+      const oldSport = row.children[1].innerText.trim();
+
+      // remove old from JSON first
+      delete rules[oldPlayer][oldSport];
+      if (Object.keys(rules[oldPlayer]).length === 0) {
+        delete rules[oldPlayer];
+      }
+
+      // load modal
+      document.getElementById('rule-player').value = oldPlayer;
+      document.getElementById('rule-sport').value = oldSport;
+      document.getElementById('rule-value').value = row.children[2].innerText.trim();
+
+      row.remove();
+      openModal('ruleModal');
+    }
+
+
+    function editAllowedRow(btn) {
+      const row = btn.closest("tr");
+      const oldPlayer = row.children[0].innerText.trim();
+
+      // remove old value first
+      delete allowed[oldPlayer];
+
+      document.getElementById('allowed-player').value = oldPlayer;
+      document.getElementById('allowed-sports').value = row.children[1].innerText.trim();
+
+      row.remove();
+      openModal('allowedModal');
+    }
+
+
+    function confirmAddRule() {
+      const player = document.getElementById('rule-player').value.trim();
+      const sport = document.getElementById('rule-sport').value.trim();
+      const val = parseFloat(document.getElementById('rule-value').value.trim()) || 0;
+
+      if (!rules[player]) rules[player] = {};
+      rules[player][sport] = val;
+
+      document.querySelector("#rules-table tbody").appendChild(
+          createRuleRow(player, sport, val)
+      );
+
+      closeModal('ruleModal');
+    }
+
+
+    function confirmAddAllowed() {
+      const player = document.getElementById('allowed-player').value.trim();
+      const sports = document.getElementById('allowed-sports').value.trim().split(",").map(s=>s.trim());
+
+      allowed[player] = sports;
+
+      document.querySelector("#allowed-table tbody").appendChild(
+          createAllowedRow(player, sports.join(", "))
+      );
+
+      closeModal('allowedModal');
+    }
+
+    function startBot() {
+      fetch("/start_bot", { method: "POST" })
+        .then(res => res.json())
+        .then(data => document.getElementById("bot-status").innerText = "Bot status: " + data.status);
+    }
+    function stopBot() {
+      fetch("/stop_bot", { method: "POST" })
+        .then(res => res.json())
+        .then(data => document.getElementById("bot-status").innerText = "Bot status: " + data.status);
+    }
+
+    function saveConfig() {
+      const newRules = {};
+      document.querySelectorAll("#rules-table tbody tr").forEach(tr => {
+        const tds = tr.children;
+        const player = tds[0].innerText.trim();
+        const sport = tds[1].innerText.trim();
+        const val = parseFloat(tds[2].innerText.trim()) || 0;
+        if (!newRules[player]) newRules[player] = {};
+        newRules[player][sport] = val;
+      });
+
+      const newAllowed = {};
+      document.querySelectorAll("#allowed-table tbody tr").forEach(tr => {
+        const tds = tr.children;
+        const player = tds[0].innerText.trim();
+        const sports = tds[1].innerText.split(",").map(s => s.trim()).filter(Boolean);
+        newAllowed[player] = sports;
+      });
+
+      fetch("/update_config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rules: newRules, allowed_players_with_sports: newAllowed })
+      })
+        .then(res => res.json())
+        .then(data => {
+          alert("Config saved!");
+          rules = newRules;
+          allowed = newAllowed;
+          originalRules = JSON.parse(JSON.stringify(newRules));
+          originalAllowed = JSON.parse(JSON.stringify(newAllowed));
+          renderTables();
+        })
+        .catch(err => alert("Error saving config"));
+    }
+    // Always close modals when page loads
+    window.onload = () => {
+      closeModal('ruleModal');
+      closeModal('allowedModal');
+    };
+
+
+    renderTables();
+  </script>
+</body>
+</html>
